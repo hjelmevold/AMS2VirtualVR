@@ -1,0 +1,64 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: [v1.0]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify and extract Zig 0.13.0
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'zig.zip'
+          Invoke-WebRequest 'https://ziglang.org/download/0.13.0/zig-windows-x86_64-0.13.0.zip' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne 'd859994725ef9402381e557c60bb57497215682e355204d754ee3df75ee3c158') {
+            throw 'Zig archive checksum mismatch'
+          }
+          [IO.Compression.ZipFile]::ExtractToDirectory($archive, $env:RUNNER_TEMP)
+          "ZIG_DIR=$env:RUNNER_TEMP\zig-windows-x86_64-0.13.0" >> $env:GITHUB_ENV
+      - name: Build, test and verify packages
+        shell: pwsh
+        run: |
+          ./build.ps1
+          ./Test.ps1
+          ./Package.ps1
+          New-Item -ItemType Directory assets | Out-Null
+          Copy-Item ../AMS2VirtualVR-1.0.zip, ../AMS2VirtualVR-1.0.zip.sha256, RELEASE.md assets/
+          Get-Content assets/AMS2VirtualVR-1.0.zip.sha256 >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64
+          path: assets/
+          if-no-files-found: error
+
+  draft:
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-x64
+      - name: Verify checksum and create draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check AMS2VirtualVR-1.0.zip.sha256
+          printf '\n### SHA-256\n\n`%s`\n' "$(cut -d ' ' -f 1 AMS2VirtualVR-1.0.zip.sha256)" >> RELEASE.md
+          gh release create v1.0 --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "AMS2VirtualVR 1.0" --notes-file RELEASE.md \
+            AMS2VirtualVR-1.0.zip AMS2VirtualVR-1.0.zip.sha256
