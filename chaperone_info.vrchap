@@ -1,0 +1,11 @@
+{
+ "jsonid":"chaperone_info",
+ "version":5,
+ "universes":[{
+  "universeID":"62173",
+  "play_area":[2.0,2.0],
+  "seated":{"translation":[0.0,-1.5,0.0],"yaw":0.0},
+  "standing":{"translation":[0.0,-1.5,0.0],"yaw":0.0},
+  "collision_bounds":[]
+ }]
+}

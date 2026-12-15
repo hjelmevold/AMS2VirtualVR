@@ -1,0 +1,4 @@
+* text=auto
+*.ps1 text eol=crlf
+# The build verifies the exact bytes of the upstream OpenVR driver header.
+sdk/** -text

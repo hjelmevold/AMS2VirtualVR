@@ -1,0 +1,13 @@
+/tools/
+/session/
+/preview.png
+/dist/
+*.exe
+*.dll
+*.obj
+*.lib
+*.zip
+*.log
+*.bak
+*.vrpath
+.vs/
