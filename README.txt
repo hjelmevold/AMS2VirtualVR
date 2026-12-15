@@ -1,9 +1,22 @@
-AMS2VirtualVR    1.0 RC 2    |    Windows x64
+AMS2VirtualVR    1.0    |    Windows x64
 =============================================
 
 Use AMS2's SteamVR cockpit view on a single flat monitor. This is an
-unofficial, unsigned release candidate. No headset is needed. The
+unofficial, unsigned build. No headset is needed. The
 virtual seated room is for monitor use only.
+
+Installation and verification
+-----------------------------
+Use Windows x64 with .NET Framework 4.8. Download AMS2VirtualVR-1.0.zip
+from https://github.com/hjelmevold/AMS2VirtualVR/releases/tag/v1.0
+Open PowerShell in the download folder and run
+
+    Get-FileHash .\AMS2VirtualVR-1.0.zip -Algorithm SHA256
+
+Compare the hash with the release notes. Stop if they differ. This checks
+file integrity. The app is unsigned and Windows may show a warning.
+Right-click the ZIP and choose Extract All. Keep the driver subfolder
+beside the executable. Running the EXE from inside the ZIP will fail.
 
 First drive
 -----------
@@ -38,7 +51,7 @@ If performance drops, reduce Pixels per side. A tested starting point
 for a 1920 x 1200 screen is 1920 pixels per side at 60 Hz. The launcher
 targets one flat screen. Curved and triple-screen setups are unverified.
 
-Troubleshooting and removal
+Troubleshooting
 ---------------------------
 If startup fails, close AMS2 and SteamVR completely. Check Steam prompts,
 remove conflicting -novr and -vrnomirror options, and verify SteamVR
@@ -52,7 +65,16 @@ normally for a real headset. No permanent driver registration is needed.
 The optional camera backup is in the selected game's Documents folder beside
 openvrsettings.xml, named openvrsettings.xml.ams2virtualvr.bak. Restore
 returns the seven values to their original state and retains a dated copy.
-To uninstall, restore if desired, close both applications and delete the
-extracted folder and %LOCALAPPDATA%\AMS2VirtualVR. Your game installation
-and SteamVR remain installed.
 
+Removal
+-------
+1. Exit AMS2 and SteamVR. If you applied the preset and want to undo it,
+   open the launcher, select the same game installation, click Restore
+   and confirm. Repeat for each installation you changed.
+2. Close the launcher. Delete its extracted folder and any shortcuts.
+3. To remove saved settings and logs, open %LOCALAPPDATA% in Explorer
+   and delete only the AMS2VirtualVR folder. This step is optional.
+4. Camera backups remain beside openvrsettings.xml. Keep them if you
+   may need them later. Leave openvrsettings.xml itself in place.
+
+SteamVR and AMS2 remain installed. No driver unregistration is needed.

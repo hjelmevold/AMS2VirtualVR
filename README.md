@@ -2,16 +2,35 @@
 
 Cockpit horizon lock for **Automobilista 2** on a single flat monitor. The launcher starts SteamVR with a stationary virtual headset so you can drive in the game's normal desktop mirror window without a physical headset.
 
-**Version 1.0 RC2** is an unofficial Windows x64 release candidate. This repository contains the source, including a C# launcher, a C++ OpenVR driver and a diagnostic probe.
+**[Download AMS2VirtualVR 1.0 for Windows x64](https://github.com/hjelmevold/AMS2VirtualVR/releases/download/v1.0/AMS2VirtualVR-1.0.zip)** · [SHA-256](https://github.com/hjelmevold/AMS2VirtualVR/releases/download/v1.0/AMS2VirtualVR-1.0.zip.sha256) · [Releases](https://github.com/hjelmevold/AMS2VirtualVR/releases)
 
-## Get started
+The download links go live when v1.0 is published. GitHub's green **Code → Download ZIP** button provides the [source for building the app](BUILD.md).
 
-1. Install Automobilista 2 and SteamVR through Steam. Keep Steam open and exit SteamVR.
-2. Follow the [build instructions](BUILD.md) to create the portable app. GitHub's **Download ZIP** contains source files. The build produces the Windows executable and driver together.
-3. Open AMS2VirtualVR.exe from the built app folder. Enter your display diagonal in inches and your eye-to-screen distance in centimeters. Check the detected monitor and game folder.
-4. Choose **Launch AMS2**, select Steam VR mode if prompted, and drive in cockpit view. Exit AMS2 and SteamVR after the session.
+## First drive
 
-See the [user guide](README.txt) for camera settings, troubleshooting and removal. The optional **Apply preset** button backs up the selected game's VR camera profile before changing seven movement settings. **Restore** reverses those changes. The virtual room is intended for seated monitor use only.
+1. Install Automobilista 2 and SteamVR through Steam. Leave Steam open and SteamVR closed.
+2. [Verify the download](#verify-the-download), then right-click **AMS2VirtualVR-1.0.zip** and choose **Extract All**. Keep the entire folder together.
+3. Open **AMS2VirtualVR.exe**. Enter your monitor diagonal in inches and the distance from your eyes to the screen in centimeters. Check the resolution, refresh rate and game folder.
+4. Check **VR camera**. The optional **Apply preset** backs up seven movement settings and changes them for all VR sessions, including physical headsets. If no camera profile exists, start AMS2 in Steam VR mode once through the launcher, reach the main menu, then exit AMS2 and SteamVR before applying the preset.
+5. Choose **Launch AMS2**. Select Steam VR mode if prompted and drive in cockpit view. Exit AMS2 and SteamVR after driving.
+
+![Launcher showing a 24-inch 1920 × 1200 monitor viewed from 60 cm, with a 46.61° horizontal and 30.14° vertical field of view](setup.png)
+
+## Verify the download
+
+In PowerShell, open the folder containing the downloaded ZIP and run
+
+~~~powershell
+Get-FileHash .\AMS2VirtualVR-1.0.zip -Algorithm SHA256
+~~~
+
+Compare all 64 characters with the hash in the [v1.0 release notes](https://github.com/hjelmevold/AMS2VirtualVR/releases/tag/v1.0). Letter case does not matter. If they differ, stop and discard the ZIP. This unofficial build is unsigned. A matching checksum confirms file integrity and does not establish publisher identity. Windows may display a warning.
+
+Inspect the [Windows build workflow](.github/workflows/windows.yml) and its [run history](https://github.com/hjelmevold/AMS2VirtualVR/actions/workflows/windows.yml) to see how the package is built and checked.
+
+## Removal
+
+Exit AMS2 and SteamVR. If you used **Apply preset**, open the launcher, select the same game folder and choose **Restore** to recover the original camera settings. Close the launcher and delete the extracted folder. To erase preferences and logs, also delete `%LOCALAPPDATA%\AMS2VirtualVR`. Camera backups remain beside the game's VR profile. See the [user guide](README.txt) for details.
 
 ## How it works
 

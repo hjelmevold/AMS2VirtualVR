@@ -1,6 +1,6 @@
-# AMS2VirtualVR 1.0 RC 2
+# AMS2VirtualVR 1.0
 
-Windows x64. See README.txt for user instructions. This is an unsigned release candidate. Use a single flat panel, not a physical headset.
+Windows x64. See README.txt for user instructions. This is an unsigned build. Use a single flat panel, not a physical headset.
 
 ## Build from source
 
@@ -24,5 +24,13 @@ The display component requests square per-eye rendering and identical eye transf
 
 ## Verification limits
 
-The historical measurement was 46.611 by 30.138 degrees on the calibrated 24-inch 16:10 setup at 60 cm. The RC uses the same tangents. The change to virtual scanout still needs visual verification on track. SteamVR 2.19.7 reached Ready in both tests. On the local GPU the compositor logged 16 Failed to create SRV messages at motion encoder initialization. Frame submissions and presentations advanced during testing. Confirm smoothness, geometry, horizon lock and a clean exit before broad distribution. Verify new SteamVR versions since startup detection depends on runtime log wording. No fresh-machine installation or multi-GPU testing has been performed.
+The historical measurement was 46.611 by 30.138 degrees on the calibrated 24-inch 16:10 setup at 60 cm. Version 1.0 uses the same tangents. The change to virtual scanout still needs visual verification on track. SteamVR 2.19.7 reached Ready in both tests. On the local GPU the compositor logged 16 Failed to create SRV messages at motion encoder initialization. Frame submissions and presentations advanced during testing. Confirm smoothness, geometry, horizon lock and a clean exit before broad distribution. Verify new SteamVR versions since startup detection depends on runtime log wording. No fresh-machine installation or multi-GPU testing has been performed.
 
+
+## Windows package and release checks
+
+Package.ps1 writes the Windows ZIP and a source ZIP to the parent directory. It checks each archived file against its input and creates a matching .zip.sha256 file for each archive. The hash belongs to that exact ZIP. Archive timestamps and compiler output can change between builds.
+
+The [workflow](.github/workflows/windows.yml) runs on pushes to main, pull requests and manual runs. It checks the compiler download against the hash above, builds the app and driver, runs Test.ps1 and uploads the package, checksum and release notes as the windows-x64 artifact. Live SteamVR tests are separate.
+
+Only a push of the v1.0 tag starts the draft job after a successful build. It checks the downloaded artifact again and attaches the Windows ZIP and checksum to a draft. The release notes include that build's SHA-256. Review the draft, test its extracted ZIP on Windows and publish manually when ready. GitHub supplies the source archives. The README download links require the published tag and the exact asset names.

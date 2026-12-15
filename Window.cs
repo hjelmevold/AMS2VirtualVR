@@ -7,6 +7,9 @@ using System.Windows.Forms;
 using System.Threading;
 using System.Globalization;
 
+[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyProduct("AMS2VirtualVR")]
+
 sealed class SetupWindow:Form {
     static readonly Color Ink=Color.FromArgb(20,37,52),Paper=Color.FromArgb(241,245,248),
         Accent=Color.FromArgb(0,110,101),Mint=Color.FromArgb(102,230,199),Muted=Color.FromArgb(71,94,110);
@@ -54,7 +57,7 @@ sealed class SetupWindow:Form {
         var top=Area(body,0,0,744,86,Ink);
         TextAt(top,"AMS2VirtualVR",24,9,410,40,28,Color.White,true);
         TextAt(top,"Cockpit horizon lock for a flat monitor",26,48,440,24,15,Color.FromArgb(204,218,226));
-        TextAt(top,"STEAMVR    /    RC 2",544,29,182,24,14,Mint,true);
+        TextAt(top,"STEAMVR    /    1.0",544,29,182,24,14,Mint,true);
         var setup=Area(body,20,102,396,252,Color.White);
         TextAt(setup,"Your driving position",18,10,340,32,20,Ink,true);
         inches=Number(setup,"Diagonal (inches)",18,50,168,5,200,o.Inches,2,0.5m);
