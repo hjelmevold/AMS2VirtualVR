@@ -1,6 +1,6 @@
-# AMS2VirtualVR 1.0
+# AMS2VirtualVR 1.1 Beta 1
 
-Windows x64. See README.txt for user instructions. This is an unsigned build. Use a single flat panel, not a physical headset.
+Windows x64. See README.txt for user instructions. This is an unsigned build. Use a monitor. Curved and triple-screen modes need hardware testing.
 
 ## Build from source
 
@@ -33,4 +33,4 @@ Package.ps1 writes the Windows ZIP and a source ZIP to the parent directory. It 
 
 The [workflow](.github/workflows/windows.yml) runs on pushes to main, pull requests and manual runs. It checks the compiler download against the hash above, builds the app and driver, runs Test.ps1 and uploads the package, checksum and release notes as the windows-x64 artifact. Live SteamVR tests are separate.
 
-Only a push of the v1.0 tag starts the draft job after a successful build. It checks the downloaded artifact again and attaches the Windows ZIP and checksum to a draft. The release notes include that build's SHA-256. Review the draft, test its extracted ZIP on Windows and publish manually when ready. GitHub supplies the source archives. The README download links require the published tag and the exact asset names.
+Only a push of the v1.1-beta.1 tag starts the draft job after a successful build. It checks the downloaded artifact again and attaches the Windows ZIP and checksum to a draft pre-release. The release notes include that build's SHA-256. Review the draft, test its extracted ZIP on Windows and publish manually when ready. GitHub supplies the source archives. The README download links require the published tag and the exact asset names.

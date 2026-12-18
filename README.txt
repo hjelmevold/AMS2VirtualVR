@@ -1,17 +1,17 @@
-AMS2VirtualVR    1.0    |    Windows x64
+AMS2VirtualVR    1.1-beta.1    |    Windows x64
 =============================================
 
-Use AMS2's SteamVR cockpit view on a single flat monitor. This is an
+Use AMS2's SteamVR cockpit view on a monitor. This is an
 unofficial, unsigned build. No headset is needed. The
 virtual seated room is for monitor use only.
 
 Installation and verification
 -----------------------------
-Use Windows x64 with .NET Framework 4.8. Download AMS2VirtualVR-1.0.zip
-from https://github.com/hjelmevold/AMS2VirtualVR/releases/tag/v1.0
+Use Windows x64 with .NET Framework 4.8. Download AMS2VirtualVR-1.1-beta.1.zip
+from https://github.com/hjelmevold/AMS2VirtualVR/releases/tag/v1.1-beta.1
 Open PowerShell in the download folder and run
 
-    Get-FileHash .\AMS2VirtualVR-1.0.zip -Algorithm SHA256
+    Get-FileHash .\AMS2VirtualVR-1.1-beta.1.zip -Algorithm SHA256
 
 Compare the hash with the release notes. Stop if they differ. This checks
 file integrity. The app is unsigned and Windows may show a warning.
@@ -22,7 +22,7 @@ First drive
 -----------
 1. Install Automobilista 2 and SteamVR via Steam. Extract this
    entire ZIP to a local folder. Leave Steam open and SteamVR closed.
-2. Run AMS2VirtualVR.exe. Enter the active panel diagonal in inches
+2. Run AMS2VirtualVR.exe. For a single panel enter the diagonal in inches
    and the distance in cm from your eyes to the screen center. Sit
    centered, looking straight at the screen. Use the full game window.
 3. Verify the primary display resolution. For a different screen, check
@@ -48,8 +48,33 @@ and refresh rate affect performance without changing the target angles.
 The virtual render target is square per eye. The defaults are based on
 the primary display on first run. Refresh and render values are saved.
 If performance drops, reduce Pixels per side. A tested starting point
-for a 1920 x 1200 screen is 1920 pixels per side at 60 Hz. The launcher
-targets one flat screen. Curved and triple-screen setups are unverified.
+for a 1920 x 1200 screen is 1920 pixels per side at 60 Hz.
+Experimental displays (1.1 Beta 1)
+----------------------------------
+Auto checks triplescreensettings.xml in Documents\Automobilista 2
+or Documents\Automobilista 2 Beta for the selected Steam installation.
+It checks on selection and again before saving or launching. It uses
+triples when AllowTripleScreen or ForceTripleScreen is true and the
+geometry is valid. Otherwise it shows the reason and uses single flat.
+Triple mode ignores both flags and requires valid geometry. Single flat
+and Curved ignore the XML. The launcher never edits this file.
+
+For triples, use three matching landscape resolutions and a centered
+seat. Span the AMS2 mirror across all three at the indicated aspect
+ratio. The launcher does not resize the window. One flat view uses the
+center panel width and eye distance to preserve center scale. The FOV
+is for that view. Side angles, offsets and bezels are not corrected.
+Expect stretching toward the edges, especially on angled panels.
+
+For a curved ultrawide, try Single flat first to preserve center scale.
+Curved mode estimates the horizontal FOV to the panel edges. Enter the
+radius in mm (e.g. 1000 for 1000R) and measure to the screen center.
+It treats the width from diagonal and aspect as arc length. The wider
+view can change center scale. It cannot warp the image to the curve.
+
+Both modes need real hardware testing. Please report the AMS2 edition,
+panel resolutions, dimensions, distance, angles or radius, preview FOV,
+actual mirror size, edge distortion and horizon behavior.
 
 Troubleshooting
 ---------------------------

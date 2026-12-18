@@ -18,7 +18,15 @@ partial class Profile {
         Check(Math.Abs(Projection(o,out h,out v)-t)<1e-10,"Independent of pixel density");
         o.Width=3440;o.Height=1440;
         Check(Projection(o,out h,out v)>t && h>46.62 && v<30.13,"Wide aspect geometry");
-        o.Width=1920;o.Height=1200;
+        o.Mode=Options.Layout.Curved;o.Inches=34;o.RadiusMm=1000;o.Distance=100;
+        double arcWidth=34*2.54*3440/Math.Sqrt(3440*3440+1440*1440);
+        Projection(o,out h,out v);
+        Check(Math.Abs(h-arcWidth/100*180/Math.PI)<1e-8,"At curvature center FOV equals arc angle");
+        o.Inches=100;o.Distance=10;
+        bool badCurve=false;
+        try{Projection(o,out h,out v);}catch(InvalidDataException){badCurve=true;}
+        Check(badCurve,"Reject impossible curved geometry");
+        o=new Options{Rate=59.95m,Pixels=2304};
         var dir=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"AMS2 test "+Guid.NewGuid())).FullName;
         string exe=Path.Combine(dir,@"steamapps\common\SteamVR\bin\win64\vrstartup.exe");
         Directory.CreateDirectory(Path.GetDirectoryName(exe));
@@ -35,6 +43,7 @@ partial class Profile {
             File.WriteAllText(Path.Combine(library,"steamapps","appmanifest_"+id+".acf"),
                 "\"appid\" \""+id+"\"\n\"installdir\" \""+name+"\"");
             var selection=Resolve(dir,gameDir+@"\");
+            Check(selection.TripleFile.EndsWith(name+@"\triplescreensettings.xml"),"Triple profile path "+id);
             Check(selection.LaunchUri=="steam://launch/"+id+"/vr" && selection.Camera.EndsWith(name+@"\openvrsettings.xml"),"Correct launch and camera "+id);
             Check(Resolve(dir,Path.Combine(gameDir,"AMS2AVX.exe")).Folder==gameDir,"Pasted executable path");
             if(id=="1066880"){
@@ -57,6 +66,34 @@ partial class Profile {
         var d=(Dictionary<string,object>)settings["driver_ams2virtualvr"];
         Check(Math.Abs(Convert.ToDouble(d["tanHalfX"])-t)<1e-7 && d["tanHalfY"].Equals(d["tanHalfX"]) &&
           Convert.ToDouble(d["frequency"])==59.95 && (int)d["pixels"]==2304,"Generated square projection, refresh and render override under nb-NO");
+        string triples=Path.Combine(dir,"triplescreensettings.xml"),note;
+        Check(ReadSpan(triples,Options.Layout.Auto,out note)==null,"Missing XML defaults to flat");
+        string config="<Reflection><data class='TripleScreenConfigData'><prop name='AllowTripleScreen' data='false'/><prop name='ForceTripleScreen' data='false'/>";
+        foreach(string panel in new[]{"LeftScreen","CentreScreen","RightScreen"})
+            config+="<prop name='"+panel+"' physicalWidth='47.000000' distanceToEye='90.000000' pixelWidth='1920' pixelHeight='1080'/>";
+        config+="</data></Reflection>";
+        File.WriteAllText(triples,config);
+        Check(ReadSpan(triples,Options.Layout.Auto,out note)==null,"Disabled sample stays flat");
+        o.Triple=ReadSpan(triples,Options.Layout.Triple,out note);
+        Check(o.Triple.Width==5760 && o.Triple.Height==1080 &&
+            Math.Abs(Projection(o,out h,out v)-47.0/60)<1e-9 &&
+            Math.Abs(Math.Tan(v*Math.PI/360)-47.0/180*1080/1920)<1e-9,"Explicit triple preserves center scale");
+        Prepare(o,dir,dir);
+        settings=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(dir,@"config\steamvr.vrsettings")));
+        d=(Dictionary<string,object>)settings["driver_ams2virtualvr"];
+        Check(Math.Abs(Convert.ToDouble(d["tanHalfX"])-47.0/60)<1e-7 && d["tanHalfY"].Equals(d["tanHalfX"]),"Triple driver projection");
+        Check(Json.Deserialize<Options>(Json.Serialize(o)).Triple==null,"Never persist imported geometry");
+        foreach(string flag in new[]{"AllowTripleScreen","ForceTripleScreen"}){
+            string enabled=config.Replace(flag+"' data='false",flag+"' data='true");
+            File.WriteAllText(triples,enabled);
+            Check(ReadSpan(triples,Options.Layout.Auto,out note)!=null &&
+                ReadSpan(triples,Options.Layout.Flat,out note)==null && File.ReadAllText(triples)==enabled,"Read-only auto and flat override "+flag);
+        }
+        foreach(string broken in new[]{"<broken",config.Replace("47.000000","NaN"),config.Replace("90.000000","0"),
+            config.Replace("LeftScreen","Missing"),config.Replace("RightScreen' physicalWidth='47.000000' distanceToEye='90.000000' pixelWidth='1920","RightScreen' pixelWidth='1280")}){
+            File.WriteAllText(triples,broken);
+            Check(ReadSpan(triples,Options.Layout.Triple,out note)==null,"Reject malformed or unsupported layout: "+note);
+        }
         var xml="<Reflection><data><prop name='Unrelated' data='keep'/>";
         foreach(var k in Values.Keys)xml+="<prop name='"+k+"' data='0.5'/>";
         xml+="</data></Reflection>";

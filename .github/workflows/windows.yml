@@ -3,7 +3,7 @@ name: Windows build
 on:
   push:
     branches: [main]
-    tags: [v1.0]
+    tags: [v1.1-beta.1]
   pull_request:
   workflow_dispatch:
 
@@ -35,8 +35,8 @@ jobs:
           ./Test.ps1
           ./Package.ps1
           New-Item -ItemType Directory assets | Out-Null
-          Copy-Item ../AMS2VirtualVR-1.0.zip, ../AMS2VirtualVR-1.0.zip.sha256, RELEASE.md assets/
-          Get-Content assets/AMS2VirtualVR-1.0.zip.sha256 >> $env:GITHUB_STEP_SUMMARY
+          Copy-Item ../AMS2VirtualVR-1.1-beta.1.zip, ../AMS2VirtualVR-1.1-beta.1.zip.sha256, RELEASE.md assets/
+          Get-Content assets/AMS2VirtualVR-1.1-beta.1.zip.sha256 >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-x64
@@ -44,7 +44,7 @@ jobs:
           if-no-files-found: error
 
   draft:
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.1-beta.1'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -57,8 +57,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum --check AMS2VirtualVR-1.0.zip.sha256
-          printf '\n### SHA-256\n\n`%s`\n' "$(cut -d ' ' -f 1 AMS2VirtualVR-1.0.zip.sha256)" >> RELEASE.md
-          gh release create v1.0 --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
-            --title "AMS2VirtualVR 1.0" --notes-file RELEASE.md \
-            AMS2VirtualVR-1.0.zip AMS2VirtualVR-1.0.zip.sha256
+          sha256sum --check AMS2VirtualVR-1.1-beta.1.zip.sha256
+          printf '\n### SHA-256\n\n`%s`\n' "$(cut -d ' ' -f 1 AMS2VirtualVR-1.1-beta.1.zip.sha256)" >> RELEASE.md
+          gh release create v1.1-beta.1 --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease \
+            --title "AMS2VirtualVR 1.1-beta.1" --notes-file RELEASE.md \
+            AMS2VirtualVR-1.1-beta.1.zip AMS2VirtualVR-1.1-beta.1.zip.sha256

@@ -67,12 +67,13 @@ partial class Profile {
     }
     static readonly JavaScriptSerializer Json=new JavaScriptSerializer();
     public sealed class Installation {
-        public readonly string Folder,Camera,Backup,LaunchUri;
+        public readonly string Folder,Camera,Backup,LaunchUri,TripleFile;
         public Installation(string folder,string id){
             Folder=folder;
             LaunchUri="steam://launch/"+id+"/vr";
             Camera=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 id=="1066890"?"Automobilista 2":"Automobilista 2 Beta","openvrsettings.xml");
+            TripleFile=Path.Combine(Path.GetDirectoryName(Camera),"triplescreensettings.xml");
             Backup=Camera+".ams2virtualvr.bak";
         }
     }
@@ -182,6 +183,10 @@ partial class Profile {
         public decimal Inches=24, Distance=60, Rate=60;
         public int Width=1920,Height=1200,Pixels=1920;
         public bool Manual=false;
+        public enum Layout { Auto, Flat, Curved, Triple }
+        public Layout Mode=Layout.Auto;
+        public int RadiusMm=1800;
+        [ScriptIgnore] public Span Triple;
         public string GameFolder="";
     }
     public static Options Load(){
@@ -193,9 +198,86 @@ partial class Profile {
         File.WriteAllText(tmp,Json.Serialize(o));
         if(File.Exists(Settings)) File.Replace(tmp,Settings,null); else File.Move(tmp,Settings);
     }
+    // A single mirror can preserve center pixel scale across a symmetric span.
+    public sealed class Span {
+        public int Width,Height;
+        public double CenterWidth,Distance;
+        public double Tangent {get{return CenterWidth*1.5/Distance;}}
+    }
+    static double Measure(XmlElement panel,string key){
+        double value;
+        if(panel==null || !Double.TryParse(panel.GetAttribute(key),NumberStyles.Float,
+            CultureInfo.InvariantCulture,out value) || !(value>0 && value<100000))
+            throw new InvalidDataException("Invalid triple-screen "+key+".");
+        return value;
+    }
+    static int Pixels(XmlElement panel,string key){
+        double n=Measure(panel,key);
+        if(n!=Math.Truncate(n) || n>32768)throw new InvalidDataException("Invalid triple-screen resolution.");
+        return (int)n;
+    }
+    static bool Flag(XmlElement data,string name){
+        var node=data.SelectSingleNode("prop[@name='"+name+"']/@data");
+        return node!=null && (node.Value=="1" || String.Equals(node.Value,"true",StringComparison.OrdinalIgnoreCase));
+    }
+    public static Span ReadSpan(string path,Options.Layout mode,out string note){
+        note="Single display";
+        if(mode==Options.Layout.Flat || mode==Options.Layout.Curved)return null;
+        bool required=mode==Options.Layout.Triple;
+        if(!File.Exists(path)){
+            note="No triplescreensettings.xml";
+            return null;
+        }
+        try{
+            var xml=new XmlDocument{XmlResolver=null};
+            using(var reader=XmlReader.Create(path,new XmlReaderSettings{
+                DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=1048576}))
+                xml.Load(reader);
+            var data=xml.SelectSingleNode("/Reflection/data[@class='TripleScreenConfigData']") as XmlElement;
+            if(data==null)throw new InvalidDataException("Unknown triple-screen format.");
+            if(!required && !Flag(data,"AllowTripleScreen") && !Flag(data,"ForceTripleScreen")){
+                note="Triples off in AMS2";
+                return null;
+            }
+            var center=data.SelectSingleNode("prop[@name='CentreScreen']") as XmlElement;
+            int w=Pixels(center,"pixelWidth"),h=Pixels(center,"pixelHeight");
+            if(w<h)throw new InvalidDataException("Use landscape panels.");
+            foreach(string side in new[]{"LeftScreen","RightScreen"}){
+                var panel=data.SelectSingleNode("prop[@name='"+side+"']") as XmlElement;
+                if(Pixels(panel,"pixelWidth")!=w || Pixels(panel,"pixelHeight")!=h)
+                    throw new InvalidDataException("Use three matching resolutions.");
+            }
+            var span=new Span{Width=3*w,Height=h,CenterWidth=Measure(center,"physicalWidth"),
+                Distance=Measure(center,"distanceToEye")};
+            if(!ValidTangent(span.Tangent))throw new InvalidDataException("Triple FOV outside driver range.");
+            note=String.Format("{0} × {1} mirror · center {2:0.##} cm wide at {3:0.##} cm",span.Width,h,span.CenterWidth,span.Distance);
+            return span;
+        }catch(InvalidDataException e){note=e.Message;}
+        catch(XmlException){note="Malformed triplescreensettings.xml";}
+        catch(IOException){note="Cannot read triplescreensettings.xml";}
+        catch(UnauthorizedAccessException){note="Cannot access triplescreensettings.xml";}
+        return null;
+    }
+    static bool ValidTangent(double t){return (float)t>0.04f && (float)t<6;}
     public static double Projection(Options o,out double hf,out double vf){
         double w=o.Width,h=o.Height;
         double side=(double)o.Inches*2.54/(2*(double)o.Distance*Math.Sqrt(w*w+h*h));
+        if(o.Mode==Options.Layout.Triple && o.Triple==null)
+            throw new InvalidDataException("Check triplescreensettings.xml or select a single display.");
+        if(o.Triple!=null){
+            w=o.Triple.Width;h=o.Triple.Height;
+            side=o.Triple.Tangent/w;
+        }else if(o.Mode==Options.Layout.Curved){
+            // Nominal panel width is arc length. Match the rays to the two edges.
+            double radius=o.RadiusMm/10.0, distance=(double)o.Distance;
+            double arcHalf=side*w*distance/radius;
+            double depth=distance-radius*(1-Math.Cos(arcHalf));
+            if(!(radius>0 && arcHalf<Math.PI/2 && depth>0))
+                throw new InvalidDataException("Check radius and eye distance. Screen edges must be ahead of you.");
+            side=radius*Math.Sin(arcHalf)/(depth*w);
+        }
+        if(!ValidTangent(side*Math.Max(w,h)))
+            throw new InvalidDataException("FOV outside driver range. Check screen size and distance.");
         hf=360*Math.Atan(side*w)/Math.PI;
         vf=360*Math.Atan(side*h)/Math.PI;
         return side*Math.Max(w,h);
@@ -222,7 +304,7 @@ partial class Profile {
     }
     public static void Prepare(Options o,string runtime,string root){
         double h,v; double t=Projection(o,out h,out v);
-        if(!(t>0.04 && t<6) || o.Rate<24 || o.Rate>360 || o.Pixels<640 || o.Pixels>8192)
+        if(o.Rate<24 || o.Rate>360 || o.Pixels<640 || o.Pixels>8192)
             throw new Exception("Check the viewing distance, screen size and rendering settings.");
         string config=Directory.CreateDirectory(Path.Combine(root,"config")).FullName;
         string logs=Directory.CreateDirectory(Path.Combine(root,"logs")).FullName;

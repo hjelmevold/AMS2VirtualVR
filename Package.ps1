@@ -30,9 +30,9 @@ try{
     "$digest  $name.zip" | Set-Content -LiteralPath "$path.sha256" -Encoding ascii
     Write-Output "$digest  $name.zip"
  }
- if ((Get-Item '..\dist\AMS2VirtualVR\AMS2VirtualVR.exe').VersionInfo.FileVersion -ne '1.0.0.0') {
-    throw 'Rebuild the 1.0 launcher before packaging.'
+ if ((Get-Item '..\dist\AMS2VirtualVR\AMS2VirtualVR.exe').VersionInfo.FileVersion -ne '1.1.0.0') {
+    throw 'Rebuild the 1.1 beta launcher before packaging.'
  }
- Write-Package 'AMS2VirtualVR-1.0' '..\dist\AMS2VirtualVR' @('AMS2VirtualVR.exe','README.txt','OpenVR-LICENSE.txt','chaperone_info.vrchap','ams2virtualvr/driver.vrdrivermanifest','ams2virtualvr/bin/win64/driver_ams2virtualvr.dll')
- Write-Package 'AMS2VirtualVR-1.0-source' '.' @('BUILD.md','README.md','setup.png','.github/workflows/windows.yml','RELEASE.md','.gitattributes','.gitignore','README.txt','Profile.cs','Window.cs','Tests.cs','build.ps1','Build-UI.ps1','Test.ps1','Package.ps1','Smoke.ps1','driver.vrdrivermanifest','driver.cpp','probe.cpp','chaperone_info.vrchap','sdk/LICENSE','sdk/openvr.h','sdk/openvr_driver.h')
+ Write-Package 'AMS2VirtualVR-1.1-beta.1' '..\dist\AMS2VirtualVR' @('AMS2VirtualVR.exe','README.txt','OpenVR-LICENSE.txt','chaperone_info.vrchap','ams2virtualvr/driver.vrdrivermanifest','ams2virtualvr/bin/win64/driver_ams2virtualvr.dll')
+ Write-Package 'AMS2VirtualVR-1.1-beta.1-source' '.' @('BUILD.md','README.md','setup.png','.github/workflows/windows.yml','RELEASE.md','.gitattributes','.gitignore','README.txt','Profile.cs','Window.cs','Tests.cs','build.ps1','Build-UI.ps1','Test.ps1','Package.ps1','Smoke.ps1','driver.vrdrivermanifest','driver.cpp','probe.cpp','chaperone_info.vrchap','sdk/LICENSE','sdk/openvr.h','sdk/openvr_driver.h')
 }finally{Pop-Location}
