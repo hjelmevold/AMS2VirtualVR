@@ -9,6 +9,45 @@ partial class Profile {
         if(!good)throw new Exception(description);
         Console.WriteLine("PASS  "+description);
     }
+    [System.Runtime.InteropServices.DllImport("LookTest.dll")]
+    static extern double ReadYaw(string name,float c,float s);
+    static void TestLook(string dir){
+        var options=Json.Deserialize<Options>("{}");
+        Check(options.Left==null && options.Right==null && options.LookAngle==45,"Legacy preferences start unbound at 45 degrees");
+        var wheel=Guid.NewGuid();
+        var box=Guid.NewGuid();
+        options.Left=new Binding{Device=wheel,Name="Wheel",Button=127};
+        options.Right=new Binding{Device=box,Name="Box",Button=127};
+        options.LookAngle=73;
+        var saved=Json.Deserialize<Options>(Json.Serialize(options));
+        Check(saved.LookAngle==73 && saved.Left.Matches(options.Left) && !saved.Left.Matches(saved.Right),"Distinct devices and angle survive reload");
+        var state=new byte[128];
+        state[127]=128;
+        Check(Controllers.Pressed(state,new byte[128])==127 && Controllers.Pressed(state,state)==-1,"Capture new presses only through button 128");
+        Check(saved.Left.Down(wheel,state) && !saved.Right.Down(wheel,state),"Button is scoped to its device");
+        Check(Controllers.Direction(true,true)==0 && Controllers.Direction(false,false)==0,"Both or neither center the view");
+        using(var session=new LookSession())
+        using(var map=System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting(session.Name))
+        using(var view=map.CreateViewAccessor()){
+            options.LookMap=session.Name;
+            Prepare(options,dir,dir);
+            var settings=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(dir,@"config\steamvr.vrsettings")));
+            var d=(Dictionary<string,object>)settings["driver_ams2virtualvr"];
+            float c=Convert.ToSingle(d["lookCos"]),s=Convert.ToSingle(d["lookSin"]);
+            string name=(string)d["lookMap"];
+            foreach(int direction in new[]{Controllers.Direction(true,false),Controllers.Direction(false,true),0}){
+                view.Write(0,LookSession.Sample(Environment.TickCount,direction));
+                double degrees=360*Math.Atan(ReadYaw(name,c,s))/Math.PI;
+                Check(Math.Abs(degrees-direction*73)<0.0001,"Driver yaw "+direction*73);
+            }
+            view.Write(0,LookSession.Sample(unchecked(Environment.TickCount-500),1));
+            Check(ReadYaw(name,c,s)==0,"Stale input recenters");
+            Check(Json.Deserialize<Options>(Json.Serialize(options)).LookMap=="","Session channel stays out of saved settings");
+        }
+        options.Left=options.Right=null;
+        saved=Json.Deserialize<Options>(Json.Serialize(options));
+        Check(saved.Left==null && saved.Right==null && saved.LookAngle==73,"Clearing preserves angle");
+    }
     public static void Main(){
         CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo("nb-NO");
         var o=new Options();
@@ -104,6 +143,7 @@ partial class Profile {
         Check(Matches(ReadCamera(file)) && Field(ReadCamera(file),"Unrelated").Value=="keep","Camera preset on synthetic XML");
         UpdateCamera(file,file+".bak",true);
         Check(original.DocumentElement.OuterXml==ReadCamera(file).DocumentElement.OuterXml,"Camera restore");
+        TestLook(dir);
         Directory.Delete(dir,true);
     }
 }

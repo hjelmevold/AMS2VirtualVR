@@ -1,4 +1,4 @@
-AMS2VirtualVR    1.1-beta.1    |    Windows x64
+AMS2VirtualVR    1.1-beta.2    |    Windows x64
 =============================================
 
 Use AMS2's SteamVR cockpit view on a monitor. This is an
@@ -7,11 +7,11 @@ virtual seated room is for monitor use only.
 
 Installation and verification
 -----------------------------
-Use Windows x64 with .NET Framework 4.8. Download AMS2VirtualVR-1.1-beta.1.zip
-from https://github.com/hjelmevold/AMS2VirtualVR/releases/tag/v1.1-beta.1
+Use Windows x64 with .NET Framework 4.8. Download AMS2VirtualVR-1.1-beta.2.zip
+from https://github.com/hjelmevold/AMS2VirtualVR/releases/tag/v1.1-beta.2
 Open PowerShell in the download folder and run
 
-    Get-FileHash .\AMS2VirtualVR-1.1-beta.1.zip -Algorithm SHA256
+    Get-FileHash .\AMS2VirtualVR-1.1-beta.2.zip -Algorithm SHA256
 
 Compare the hash with the release notes. Stop if they differ. This checks
 file integrity. The app is unsigned and Windows may show a warning.
@@ -41,6 +41,24 @@ First drive
    AMS2 window and cockpit view. Exit AMS2 and SteamVR after driving.
    Use the launcher again for the next monitor session.
 
+Instant look left / right
+-------------------------
+1. Connect your wheel or button box before launching. Open Instant look.
+2. Choose Bind left and press a DirectInput button. Repeat for Bind right.
+   You can use separate controllers. Only buttons 1 to 128 are supported.
+3. Set the angle per side (1 to 180 degrees, default 45). Choose Done,
+   then Save settings or Launch AMS2. To disable, use Clear bindings,
+   Done and Save settings. This keeps your angle.
+4. Remove any duplicate in-game look assignments. Hold a button for an
+   immediate turn. Release or hold both to center. Avoid recentering
+   SteamVR or AMS2 while holding a look button.
+
+Keep LookInput.dll beside the launcher. With bindings set, the launcher
+runs hidden until AMS2 or SteamVR exits. If a controller disconnects,
+reconnect it and restart the session. Rebind if its device ID changes.
+The feature requires a DirectInput game controller. Keyboard-emulating
+button boxes need a joystick mode.
+
 Display settings
 ----------------
 The two FOV angles are calculated from screen geometry. Pixel density
@@ -49,7 +67,8 @@ The virtual render target is square per eye. The defaults are based on
 the primary display on first run. Refresh and render values are saved.
 If performance drops, reduce Pixels per side. A tested starting point
 for a 1920 x 1200 screen is 1920 pixels per side at 60 Hz.
-Experimental displays (1.1 Beta 1)
+
+Experimental displays (1.1 Beta 2)
 ----------------------------------
 Auto checks triplescreensettings.xml in Documents\Automobilista 2
 or Documents\Automobilista 2 Beta for the selected Steam installation.

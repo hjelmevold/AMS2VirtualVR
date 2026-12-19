@@ -186,6 +186,9 @@ partial class Profile {
         public enum Layout { Auto, Flat, Curved, Triple }
         public Layout Mode=Layout.Auto;
         public int RadiusMm=1800;
+        public Binding Left,Right;
+        public int LookAngle=45;
+        [ScriptIgnore] public string LookMap="";
         [ScriptIgnore] public Span Triple;
         public string GameFolder="";
     }
@@ -313,10 +316,12 @@ partial class Profile {
             if(File.Exists(path)){File.Copy(path,path+".previous",true);File.Delete(path);}
         }
         var registry=new {jsonid="vrpathreg",version=1,external_drivers=new[]{Driver},runtime=new[]{runtime},config=new[]{config},log=new[]{logs}};
+        double halfAngle=Math.Min(180,Math.Max(1,o.LookAngle))*Math.PI/360;
         var settings=new {
             steamvr=new {forcedDriver="ams2virtualvr",requireHmd=false,activateMultipleDrivers=false,pauseCompositorOnStandby=false,
                 supersampleManualOverride=true,supersampleScale=1.0,motionSmoothing=false,enableHomeApp=false},
-            driver_ams2virtualvr=new {enable=true,tanHalfX=t,tanHalfY=t,frequency=o.Rate,pixels=o.Pixels}
+            driver_ams2virtualvr=new {enable=true,lookMap=o.LookMap,lookSin=Math.Sin(halfAngle),lookCos=Math.Cos(halfAngle),
+                tanHalfX=t,tanHalfY=t,frequency=o.Rate,pixels=o.Pixels}
         };
         File.WriteAllText(Path.Combine(root,"paths.vrpath"),Json.Serialize(registry));
         File.WriteAllText(Path.Combine(config,"steamvr.vrsettings"),Json.Serialize(settings));
@@ -343,6 +348,7 @@ partial class Profile {
         return Running("vrserver") && Running("vrcompositor") && Logged("vrserver","AMS2VirtualVR fixed pose active")
             && Logged("vrcompositor","Headset display is virtual") && Logged("vrmonitor","to 'SteamVRSystemState_Ready'");
     }
+    public static bool SessionActive(){return Running("AMS2AVX","AMS2") && Running("vrserver");}
     public static bool Connected(Installation game){
         foreach(var p in Process.GetProcessesByName("AMS2AVX"))using(p)
             if(Logged("vrcompositor",Path.Combine(game.Folder,"AMS2AVX.exe")+" "+p.Id))return true;

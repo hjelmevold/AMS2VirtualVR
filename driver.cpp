@@ -1,4 +1,5 @@
 #include <string.h>
+#include "LookPose.h"
 #include "tools/driver-lite.h"
 using namespace vr;
 static constexpr char section[]="driver_ams2virtualvr";
@@ -60,6 +61,7 @@ struct Panel final : IVRDisplayComponent {
     }
 };
 struct Headset final : ITrackedDeviceServerDriver {
+    LookPose look;
     Panel panel;
     Scanout clock;
     uint32_t device=k_unTrackedDeviceIndexInvalid;
@@ -95,6 +97,7 @@ struct Headset final : ITrackedDeviceServerDriver {
     DriverPose_t GetPose() override {
         DriverPose_t p{};
         p.qWorldFromDriverRotation.w=p.qDriverFromHeadRotation.w=p.qRotation.w=1;
+        look.apply(p.qRotation.w,p.qRotation.y);
         p.vecPosition[1]=1.5;
         p.result=TrackingResult_Running_OK; p.poseIsValid=p.deviceIsConnected=true;
         return p;
@@ -131,10 +134,15 @@ struct Provider final : IServerTrackedDeviceProvider {
         p.x=VRSettings()->GetFloat(section,"tanHalfX");
         p.y=VRSettings()->GetFloat(section,"tanHalfY");
         if(!(p.x>0.04f && p.x<6 && p.y>0.04f && p.y<6)) return VRInitError_Driver_Failed;
-        return VRServerDriverHost()->TrackedDeviceAdded(serial,TrackedDeviceClass_HMD,&headset)?
-            VRInitError_None:VRInitError_Driver_Failed;
+        char name[96]{};
+        VRSettings()->GetString(section,"lookMap",name,sizeof(name));
+        headset.look.open(name,VRSettings()->GetFloat(section,"lookCos"),VRSettings()->GetFloat(section,"lookSin"));
+        if(headset.look.sample)VRDriverLog()->Log("Instant look connected");
+        if(VRServerDriverHost()->TrackedDeviceAdded(serial,TrackedDeviceClass_HMD,&headset))return VRInitError_None;
+        headset.look.close();
+        return VRInitError_Driver_Failed;
     }
-    void Cleanup() override {VR_CLEANUP_SERVER_DRIVER_CONTEXT();}
+    void Cleanup() override {headset.look.close();VR_CLEANUP_SERVER_DRIVER_CONTEXT();}
     const char **GetInterfaceVersions() override {return const_cast<const char **>(k_InterfaceVersions);}
     void RunFrame() override {headset.update();}
     bool ShouldBlockStandbyMode() override {return false;}
@@ -148,6 +156,3 @@ extern "C" __declspec(dllexport) void *HmdDriverFactory(const char *name,int *er
     return nullptr;
 }
 extern "C" int _fltused = 0;
-
-
-

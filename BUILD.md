@@ -1,4 +1,4 @@
-# AMS2VirtualVR 1.1 Beta 1
+# AMS2VirtualVR 1.1 Beta 2
 
 Windows x64. See README.txt for user instructions. This is an unsigned build. Use a monitor. Curved and triple-screen modes need hardware testing.
 
@@ -16,7 +16,11 @@ SHA256 d859994725ef9402381e557c60bb57497215682e355204d754ee3df75ee3c158
 
 The Valve headers in sdk are pinned to https://github.com/ValveSoftware/openvr/tree/v2.18.4 and distributed with their license. To compile the Microsoft C++ ABI without Visual Studio, build.ps1 verifies the driver header and blanks unused STL convenience helpers only in a temporary copy. Review those line ranges before any SDK upgrade. The synthetic camera XML tests compile a fixture-only copy of the camera write guard so the tests can run while racing.
 
+Build before testing. The build compiles LookInput.dll against Windows DirectInput 8. Test.ps1 compiles LookTest.cpp against the driver's LookPose.h and checks the session mapping, yaw signs, angle, centering and stale input without starting SteamVR. The driver reads a single 64-bit sample with a millisecond tick count in bits 8–39 and signed direction in bits 0–7. Samples expire after 150 ms.
+
 ## Live checks
+
+Connect a wheel and button box. Test both directions separately, simultaneously and on release. Confirm that disabling the bindings restores the original launcher exit behavior. Check vrserver.txt for "Instant look connected" during a bound session.
 
 Smoke.ps1 -DiagonalInches 24 -DistanceCm 60 -StartVR launches an isolated test session using the packaged driver, then runs the development probe. Exit SteamVR before launching the GUI. The GUI supports --launch to start a saved setup, --launch followed by a quoted installation folder for a one-time selection, and --preview to render its window to preview.png in the current directory. The UI stores display preferences, SteamVR settings, logs and its temporary path registry under LocalAppData\AMS2VirtualVR. It sets environment variables only on the SteamVR child process.
 
@@ -33,4 +37,4 @@ Package.ps1 writes the Windows ZIP and a source ZIP to the parent directory. It 
 
 The [workflow](.github/workflows/windows.yml) runs on pushes to main, pull requests and manual runs. It checks the compiler download against the hash above, builds the app and driver, runs Test.ps1 and uploads the package, checksum and release notes as the windows-x64 artifact. Live SteamVR tests are separate.
 
-Only a push of the v1.1-beta.1 tag starts the draft job after a successful build. It checks the downloaded artifact again and attaches the Windows ZIP and checksum to a draft pre-release. The release notes include that build's SHA-256. Review the draft, test its extracted ZIP on Windows and publish manually when ready. GitHub supplies the source archives. The README download links require the published tag and the exact asset names.
+Only a push of the v1.1-beta.2 tag starts the draft job after a successful build. It checks the downloaded artifact again and attaches the Windows ZIP and checksum to a draft pre-release. The release notes include that build's SHA-256. Review the draft, test its extracted ZIP on Windows and publish manually when ready. GitHub supplies the source archives. The README download links require the published tag and the exact asset names.

@@ -14,6 +14,8 @@ $lines | Set-Content tools/driver-lite.h -Encoding ascii
 & "$z\zig.exe" cc -nostdlib -target x86_64-windows-msvc -c driver.cpp -o tools/driver.obj -fno-exceptions -fno-rtti -fno-threadsafe-statics -O2 -Wno-unused-command-line-argument -DOPENVR_NO_STL -I "$z\lib\libc\include\any-windows-any"
 if ($LASTEXITCODE) {throw 'Compile failed'}
 New-Item -ItemType Directory -Force ../dist/AMS2VirtualVR/ams2virtualvr/bin/win64 | Out-Null
+& "$z\zig.exe" cc -target x86_64-windows-gnu -O2 -shared Input.c -ldinput8 -ldxguid -o ../dist/AMS2VirtualVR/LookInput.dll -s
+if ($LASTEXITCODE) {throw 'DirectInput build failed'}
 & "$z\zig.exe" cc -shared tools/driver.obj -o ../dist/AMS2VirtualVR/ams2virtualvr/bin/win64/driver_ams2virtualvr.dll -s
 if ($LASTEXITCODE) {throw 'Link failed'}
 & "$z\zig.exe" cc -nostdlib -target x86_64-windows-msvc -c probe.cpp -o tools/probe.obj -fno-exceptions -fno-rtti -fno-threadsafe-statics -O2 -Wno-unused-command-line-argument -DOPENVR_NO_STL -I "$z\lib\libc\include\any-windows-any"

@@ -8,7 +8,7 @@ using System.Threading;
 using System.Globalization;
 
 [assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.1-beta.1")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.1-beta.2")]
 [assembly: System.Reflection.AssemblyProduct("AMS2VirtualVR")]
 
 sealed class SetupWindow:Form {
@@ -23,7 +23,11 @@ sealed class SetupWindow:Form {
     double previewAngle;
     Profile.Options.Layout Mode {get{return (Profile.Options.Layout)layout.SelectedIndex;}}
     readonly Label fovH,fovV,summary,status,camera;
-    readonly Button run,restore,apply,save;
+    readonly Button run,restore,apply,save,look;
+    Binding lookLeft,lookRight;
+    int lookAngle;
+    LookSession session;
+    bool driving;
     readonly TextBox folder;
     Profile.Installation game;
     bool defaultPath,temporary;
@@ -64,7 +68,7 @@ sealed class SetupWindow:Form {
         var top=Area(body,0,0,744,86,Ink);
         TextAt(top,"AMS2VirtualVR",24,9,410,40,28,Color.White,true);
         TextAt(top,"Cockpit horizon lock for your monitor",26,48,440,24,15,Color.FromArgb(204,218,226));
-        TextAt(top,"STEAMVR    /    1.1 BETA 1",544,29,182,24,14,Mint,true);
+        TextAt(top,"STEAMVR    /    1.1 BETA 2",544,29,182,24,14,Mint,true);
         var displays=Area(body,20,100,704,80,Color.White);
         TextAt(displays,"Display mode",18,6,245,22,14,Muted,true);
         layout=new ComboBox{AccessibleName="Display mode",DropDownStyle=ComboBoxStyle.DropDownList,
@@ -115,6 +119,8 @@ sealed class SetupWindow:Form {
         status=TextAt(this,"",24,786,698,50,14,Ink,true);
         ActionButton(this,"Open logs",20,841,122,46,ShowLogs);
         save=ActionButton(this,"Save settings",154,841,152,46,SaveOnly);
+        lookLeft=o.Left;lookRight=o.Right;lookAngle=o.LookAngle;
+        look=ActionButton(this,"Instant look…",318,841,148,46,ConfigureLook);
         run=ActionButton(this,"Launch AMS2",478,841,246,46,StartRun,true);
         foreach(var n in new[]{width,height,inches,distance,pixels,rate,radius})n.ValueChanged+=(s,e)=>Preview();
         layout.SelectedIndexChanged+=(s,e)=>RefreshLayout();
@@ -125,6 +131,19 @@ sealed class SetupWindow:Form {
         folder.Leave+=(s,e)=>{if(game==null)SetGame(folder.Text);};
         folder.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;SetGame(folder.Text);}};
         SetGame(o.GameFolder);if(game!=null)Status(info);
+    }
+    void ConfigureLook(){
+        using(var dialog=new LookWindow(lookLeft,lookRight,lookAngle)){
+            if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+            lookLeft=dialog.LeftButton;lookRight=dialog.RightButton;lookAngle=dialog.Angle;
+            Status("Instant look updated. Save settings or launch to remember changes.");
+        }
+    }
+    void StopLook(){
+        if(session!=null){session.Dispose();session=null;}
+    }
+    protected override void OnFormClosed(FormClosedEventArgs e){
+        poll.Stop();StopLook();base.OnFormClosed(e);
     }
     void DrawView(object sender,PaintEventArgs e){
         if(previewAngle<=0)return;
@@ -161,7 +180,7 @@ sealed class SetupWindow:Form {
     }
     Profile.Options Current(){return new Profile.Options{Width=(int)width.Value,Height=(int)height.Value,Distance=distance.Value,
         Inches=inches.Value,Pixels=(int)pixels.Value,Rate=rate.Value,Manual=manual.Checked,
-        Mode=Mode,RadiusMm=(int)radius.Value,Triple=span,
+        Left=lookLeft,Right=lookRight,LookAngle=lookAngle,Mode=Mode,RadiusMm=(int)radius.Value,Triple=span,
         GameFolder=defaultPath?"":folder.Text};}
     void Preview(){
         double h,v;
@@ -219,26 +238,47 @@ sealed class SetupWindow:Form {
                     Process.Start("steam://install/250820");
                 return;
             }
-            if(!temporary)Profile.Save(Current());
-            Profile.Start(Current(),runtime);
-            launching=true;startedGame=false;body.Enabled=run.Enabled=save.Enabled=false;
+            var options=Current();
+            if(lookLeft!=null || lookRight!=null){
+                using(var pads=new Controllers(Handle,lookLeft,lookRight)){
+                    int expected=lookLeft!=null && lookRight!=null && lookLeft.Device!=lookRight.Device?2:1;
+                    if(pads.Count<expected && MessageBox.Show(this,"A bound DirectInput controller is unavailable. Launch with only the connected buttons?",Text,
+                        MessageBoxButtons.YesNo)==DialogResult.No)return;
+                }
+                session=new LookSession();
+                options.LookMap=session.Name;
+            }
+            if(!temporary)Profile.Save(options);
+            Profile.Start(options,runtime);
+            launching=true;startedGame=false;body.Enabled=look.Enabled=run.Enabled=save.Enabled=false;
             run.Text="Starting SteamVR…";Status("Waiting for the virtual display to become ready.");elapsed.Restart();poll.Start();
         }catch(Exception e){Failed(e.Message);}
     }
     void Failed(string message){
-        poll.Stop();launching=false;body.Enabled=run.Enabled=save.Enabled=true;run.Text="Launch AMS2";Status(message,true);
+        poll.Stop();StopLook();
+        if(driving){driving=false;Show();}
+        launching=false;body.Enabled=look.Enabled=run.Enabled=save.Enabled=true;run.Text="Launch AMS2";Status(message,true);
         if(quitOnSuccess){Console.WriteLine(message);Environment.ExitCode=1;Close();}
     }
     void MonitorSession(){
         try {
+            if(driving){
+                if(session.Error!=null)throw new Exception(session.Error);
+                if(!Profile.SessionActive())Close();
+                return;
+            }
             if(!startedGame){
                 if(elapsed.Elapsed.TotalSeconds>65)throw new Exception("SteamVR did not report Ready. Check logs, close SteamVR and retry.");
                 if(elapsed.Elapsed.TotalSeconds<5||!Profile.Ready())return;
                 if(Process.GetProcessesByName("steamvr_room_setup").Length>0){Status("Close SteamVR Room Setup to continue.");return;}
+                if(session!=null && !Profile.Logged("vrserver","Instant look connected"))
+                    throw new Exception("SteamVR could not connect instant look. Check the driver version and restart.");
                 Process.Start(game.LaunchUri);startedGame=true;
                 elapsed.Restart();run.Text="Waiting for AMS2…";Status("SteamVR is ready. Select Steam VR mode in Steam if prompted.");
             }else if(Profile.Connected(game)){
-                poll.Stop();Status("AMS2 connected. Exit SteamVR after driving.");Close();
+                if(session==null){poll.Stop();Close();return;}
+                session.Start(Handle,lookLeft,lookRight);
+                driving=true;Hide();
             }else if(elapsed.Elapsed.TotalSeconds>150)throw new Exception("No AMS2 VR connection. Check Steam launch options for -novr or -vrnomirror.");
         }catch(Exception ex){Failed(ex.Message);}
     }
